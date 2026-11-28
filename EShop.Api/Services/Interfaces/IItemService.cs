@@ -12,5 +12,4 @@ public interface IItemService
     Task<List<Item>> AddRangeAsync(List<Item> items);
     Task<bool> DeleteAsync(int id, string ownerId);
     Task<bool> DeleteAsStaffAsync(int id);
-    Task<bool> UpdateAsStaffAsync(int id, Item updatedItem);
 }

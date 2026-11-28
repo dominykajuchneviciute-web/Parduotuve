@@ -102,20 +102,17 @@ public class ItemsController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrEmpty(userId))
-        {
             return Unauthorized();
-        }
 
-        var isStaff = User.IsInRole("Moderator") || User.IsInRole("Admin");
+        var isStaff = User.IsInRole("Moderator") ||
+                      User.IsInRole("Admin");
 
         var deleted = isStaff
             ? await _itemService.DeleteAsStaffAsync(id)
             : await _itemService.DeleteAsync(id, userId);
 
         if (!deleted)
-        {
             return NotFound();
-        }
 
         return NoContent();
     }
