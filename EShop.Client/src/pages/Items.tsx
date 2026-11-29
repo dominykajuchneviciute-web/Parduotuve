@@ -541,14 +541,17 @@ export default function Items() {
                     <Link to={`/item/${item.id}`} className="btn btn-outline-primary btn-sm w-100 mt-2">
                       Peržiūrėti pasiūlymą
                     </Link>
-                    {user?.roles.includes("Moderator") && (
-                      <button
+                    {
+                        (user?.roles.includes("Moderator") ||
+                            user?.roles.includes("Admin")) && (
+                            <button
                         type="button"
-                        className="btn btn-outline-danger btn-sm w-100 mt-2"
-                        onClick={() => void deleteItem(item.id)}
+                        className = "btn btn-outline-danger btn-sm w-100 mt-2"
+                        onClick = {() => void deleteItem(item.id)
+                    }
                       >
                         Ištrinti skelbimą
-                      </button>
+                            </button>
                     )}
                   </div>
                 </div>

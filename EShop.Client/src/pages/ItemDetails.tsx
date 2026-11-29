@@ -154,7 +154,13 @@ export default function ItemDetails() {
         label: string,
         value: string | number | null | undefined
     ) {
-        if (value === null || value === undefined || value === "") {
+        // Paslepiame neužpildytus laukus.
+        if (
+            value === null ||
+            value === undefined ||
+            (typeof value === "string" &&
+                (value.trim() === "" || value.trim().toLowerCase() === "string"))
+        ) {
             return null;
         }
 
@@ -163,7 +169,7 @@ export default function ItemDetails() {
                 <strong>{ label }: </strong>
         { value }
         </p>
-        );
+    );
     }
 
     return (
