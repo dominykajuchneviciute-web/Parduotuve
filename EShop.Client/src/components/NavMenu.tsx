@@ -38,29 +38,46 @@ export default function NavMenu() {
     Mano daiktai
         </NavLink>
 
-        {user?.roles.includes("Moderator") && (
-          <NavLink
-            to="/moderation"
-            className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
-          >
-            Moderavimas
-          </NavLink>
-        )}
+            {
+                (user?.roles.includes("Moderator") ||
+                    user?.roles.includes("Admin")) && (
+                    <NavLink
+                to="/moderation"
+                className = {({ isActive }) =>
+                `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                    }`
+            }
+              >
+                Moderavimas
+                </NavLink>
+            )}
+            {
+                user?.roles.includes("Admin") && (
+                    <NavLink
+                to="/admin"
+                className = {({ isActive }) =>
+                `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                    }`
+            }
+              >
+                Administravimas
+                </NavLink>
+            )}
 
-{
-    !loading && user && (
-        <NavLink
-      to="/chats"
-    className = {({ isActive }) =>
-    `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
-        }`
-}
-    >
-    Pokalbiai
-    </NavLink>
-  )}
+        {
+            !loading && user && (
+                <NavLink
+              to="/chats"
+            className = {({ isActive }) =>
+            `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                }`
+        }
+            >
+            Pokalbiai
+            </NavLink>
+          )}
 
-{
+        {
     !loading &&
     (user ? (
         <>

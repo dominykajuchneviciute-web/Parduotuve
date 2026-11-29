@@ -30,6 +30,10 @@ type ReportedComment = {
 
 const API = "http://localhost:5145/api";
 
+const canModerate =
+    user?.roles.includes("Moderator") ||
+    user?.roles.includes("Admin");
+
 export default function Moderation() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
@@ -58,15 +62,15 @@ export default function Moderation() {
   };
 
   useEffect(() => {
-    if (!loading && (!user || !user.roles.includes("Moderator"))) {
+      if (!loading && (!user || !canModerate)) {
       queueMicrotask(() => navigate("/"));
       return;
     }
 
-    if (user?.roles.includes("Moderator")) {
+      if (canModerate) {
       void loadReports();
     }
-  }, [loading, user, navigate]);
+  }, [loading, canModerate, navigate]);
 
   const dismiss = async (reportId: number) => {
     const response = await fetch(`${API}/reports/${reportId}/dismiss`, {
@@ -99,7 +103,7 @@ export default function Moderation() {
     if (response.ok) void loadReports();
   };
 
-  if (loading || !user?.roles.includes("Moderator")) return null;
+    if (loading || !canModerate) return null;
 
   return (
     <div className="container">
