@@ -4,6 +4,8 @@ using EShop.Api.Generics;
 using EShop.Api.Models.Items;
 using EShop.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using EShop.Api.DTO;
+using EShop.Api.Factories;
 
 namespace EShop.Api.Services;
 
@@ -117,7 +119,7 @@ public class ItemService : IItemService
         return true;
     }
 
-    public async Task<bool> DeleteAsModeratorAsync(int id)
+    public async Task<bool> DeleteAsStaffAsync(int id)
     {
         var item = await _context.Items.FirstOrDefaultAsync(item => item.Id == id);
         if (item is null)
@@ -138,7 +140,40 @@ public class ItemService : IItemService
         await _context.SaveChangesAsync();
         return true;
     }
+    public async Task<bool> UpdateAsync(
+    int id,
+    UpdateItemRequest request,
+    string ownerId)
+    {
+        var item = await _context.Items.FirstOrDefaultAsync(
+            i => i.Id == id && i.OwnerId == ownerId);
 
+        if (item is null)
+            return false;
+
+        ItemFactory.Update(item, request);
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> UpdateAsStaffAsync(
+        int id,
+        UpdateItemRequest request)
+    {
+        var item = await _context.Items.FirstOrDefaultAsync(
+            i => i.Id == id);
+
+        if (item is null)
+            return false;
+
+        ItemFactory.Update(item, request);
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
     private static IQueryable<Clothing> ApplyClothingFilters(
         IQueryable<Clothing> query,
         ItemFilter filter)

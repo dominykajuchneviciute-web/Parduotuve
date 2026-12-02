@@ -10,6 +10,7 @@ import Register from "./pages/Register";
 import Chats from "./pages/Chats";
 import ChatDetails from "./pages/ChatDetails";
 import Moderation from "./pages/Moderation";
+import AdminPage from "./pages/AdminPage";
 
 
 export default function App() {
@@ -26,7 +27,8 @@ export default function App() {
             < Route path = "register" element = {< Register />} />
             < Route path = "chats" element = {< Chats />} />
             < Route path = "chats/:conversationId" element = {< ChatDetails />} />
-            <Route path="moderation" element={<Moderation />} />
+            < Route path = "moderation" element = {< Moderation />} />
+            < Route path = "admin" element = {< AdminPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

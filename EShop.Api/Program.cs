@@ -31,6 +31,7 @@ builder.Services.AddScoped<IItemFileLoader, ItemFileLoader>();
 builder.Services.AddScoped<ICommentLikeService, CommentLikeService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<OnlineUserTracker>();
 
@@ -67,10 +68,26 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    if (!await roleManager.RoleExistsAsync("Moderator"))
+    var roleManager = scope.ServiceProvider
+        .GetRequiredService<RoleManager<IdentityRole>>();
+
+    string[] roles = { "User", "Moderator", "Admin" };
+
+    foreach (var role in roles)
     {
-        await roleManager.CreateAsync(new IdentityRole("Moderator"));
+        if (!await roleManager.RoleExistsAsync(role))
+        {
+            var result = await roleManager.CreateAsync(
+                new IdentityRole(role));
+
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Nepavyko sukurti rolės {role}: " +
+                    string.Join(", ",
+                        result.Errors.Select(error => error.Description)));
+            }
+        }
     }
 }
 

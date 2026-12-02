@@ -94,20 +94,55 @@ public class ItemsController : ControllerBase
             new { id = createdItem.Id },
             createdItem);
     }
+    [Authorize]
+    [HttpPatch("{id}")]
+    public async Task<IActionResult> UpdateItem(
+    int id,
+    UpdateItemRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return BadRequest("Prekės pavadinimas yra privalomas.");
 
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var isStaff = User.IsInRole("Admin") ||
+                      User.IsInRole("Moderator");
+
+        var updated = isStaff
+            ? await _itemService.UpdateAsStaffAsync(id, request)
+            : await _itemService.UpdateAsync(id, request, userId);
+
+        if (!updated)
+            return NotFound("Prekė nerasta arba neturite teisės jos redaguoti.");
+
+        if (request.Name is not null && string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest("Prekės pavadinimas negali būti tuščias.");
+        }
+
+        return NoContent();
+    }
     [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteItem(int id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var deleted = User.IsInRole("Moderator")
-            ? await _itemService.DeleteAsModeratorAsync(id)
-            : await _itemService.DeleteAsync(id, userId!);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var isStaff = User.IsInRole("Moderator") ||
+                      User.IsInRole("Admin");
+
+        var deleted = isStaff
+            ? await _itemService.DeleteAsStaffAsync(id)
+            : await _itemService.DeleteAsync(id, userId);
 
         if (!deleted)
-        {
             return NotFound();
-        }
 
         return NoContent();
     }
