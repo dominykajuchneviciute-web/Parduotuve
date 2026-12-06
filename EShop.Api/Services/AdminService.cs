@@ -1,6 +1,7 @@
 using EShop.Api.DTO;
 using EShop.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using EShop.Api.Constants;
 
 namespace EShop.Api.Services;
 
@@ -9,13 +10,11 @@ public class AdminService : IAdminService
     private readonly UserManager<IdentityUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
 
-    private const string AdminRole = "Admin";
-
     private static readonly string[] AllowedRoles =
     [
-        "User",
-        "Moderator",
-        "Admin"
+        RoleConstants.User,
+        RoleConstants.Moderator,
+        RoleConstants.Admin
     ];
 
     public AdminService(
@@ -67,7 +66,7 @@ public class AdminService : IAdminService
                 "Negalite užblokuoti savo paskyros.");
         }
 
-        if (await _userManager.IsInRoleAsync(user, AdminRole))
+        if (await _userManager.IsInRoleAsync(user, RoleConstants.Admin))
         {
             throw new InvalidOperationException(
                 "Negalima užblokuoti administratoriaus.");
@@ -155,9 +154,9 @@ public class AdminService : IAdminService
 
         var currentRoles = await _userManager.GetRolesAsync(user);
 
-        if (currentRoles.Contains(AdminRole) && role != AdminRole)
+        if (currentRoles.Contains(RoleConstants.Admin) && role != RoleConstants.Admin)
         {
-            var admins = await _userManager.GetUsersInRoleAsync(AdminRole);
+            var admins = await _userManager.GetUsersInRoleAsync(RoleConstants.Admin);
 
             if (admins.Count <= 1)
             {
