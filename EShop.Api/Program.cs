@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi;
 using EShop.Api.Hubs;
 using EShop.Api.Generics;
+using EShop.Api.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,7 +72,12 @@ using (var scope = app.Services.CreateScope())
     var roleManager = scope.ServiceProvider
         .GetRequiredService<RoleManager<IdentityRole>>();
 
-    string[] roles = { "User", "Moderator", "Admin" };
+    string[] roles =
+    {
+        RoleConstants.User,
+        RoleConstants.Moderator,
+        RoleConstants.Admin
+    };
 
     foreach (var role in roles)
     {

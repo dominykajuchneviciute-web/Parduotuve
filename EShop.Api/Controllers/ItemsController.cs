@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using EShop.Api.Factories;
 using EShop.Api.DTO;
+using EShop.Api.Constants;
 
 namespace EShop.Api.Controllers;
 
@@ -108,8 +109,8 @@ public class ItemsController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var isStaff = User.IsInRole("Admin") ||
-                      User.IsInRole("Moderator");
+        var isStaff = User.IsInRole(RoleConstants.Admin) ||
+              User.IsInRole(RoleConstants.Moderator);
 
         var updated = isStaff
             ? await _itemService.UpdateAsStaffAsync(id, request)
@@ -134,8 +135,8 @@ public class ItemsController : ControllerBase
         if (string.IsNullOrEmpty(userId))
             return Unauthorized();
 
-        var isStaff = User.IsInRole("Moderator") ||
-                      User.IsInRole("Admin");
+        var isStaff = User.IsInRole(RoleConstants.Moderator) ||
+              User.IsInRole(RoleConstants.Admin);
 
         var deleted = isStaff
             ? await _itemService.DeleteAsStaffAsync(id)

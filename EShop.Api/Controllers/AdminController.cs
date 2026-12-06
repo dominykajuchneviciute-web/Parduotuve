@@ -3,12 +3,13 @@ using EShop.Api.DTO;
 using EShop.Api.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using EShop.Api.Constants;
 
 namespace EShop.Api.Controllers;
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = RoleConstants.Admin)]
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _adminService;
