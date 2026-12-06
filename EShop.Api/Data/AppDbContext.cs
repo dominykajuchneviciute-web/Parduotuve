@@ -24,14 +24,13 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<Item>()
-            .HasDiscriminator<string>("ItemType")
-            .HasValue<Clothing>("Clothing")
-            .HasValue<Electronics>("Electronics")
-            .HasValue<Furniture>("Furniture")
-            .HasValue<Transport>("Transport")
-            .HasValue<Footwear>("Footwear")
-            .HasValue<Instrument>("Instrument");
+        modelBuilder.Entity<Item>().UseTpcMappingStrategy();
+        modelBuilder.Entity<Clothing>().ToTable("ClothingItems");
+        modelBuilder.Entity<Electronics>().ToTable("ElectronicsItems");
+        modelBuilder.Entity<Furniture>().ToTable("FurnitureItems");
+        modelBuilder.Entity<Transport>().ToTable("TransportItems");
+        modelBuilder.Entity<Footwear>().ToTable("FootwearItems");
+        modelBuilder.Entity<Instrument>().ToTable("InstrumentItems");
 
         modelBuilder.Entity<ItemReport>()
             .HasIndex(report => new { report.ItemId, report.ReporterId, report.Status })

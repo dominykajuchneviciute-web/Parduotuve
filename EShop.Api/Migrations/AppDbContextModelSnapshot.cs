@@ -22,6 +22,8 @@ namespace EShop.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("ItemSequence");
+
             modelBuilder.Entity("EShop.Api.Models.Chat.Conversation", b =>
                 {
                     b.Property<int>("Id")
@@ -85,20 +87,16 @@ namespace EShop.Api.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasDefaultValueSql("nextval('\"ItemSequence\"')");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    NpgsqlPropertyBuilderExtensions.UseSequence(b.Property<int>("Id"));
 
                     b.Property<int>("Condition")
                         .HasColumnType("integer");
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
-
-                    b.Property<string>("ItemType")
-                        .IsRequired()
-                        .HasMaxLength(13)
-                        .HasColumnType("character varying(13)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -109,11 +107,9 @@ namespace EShop.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Items");
+                    b.ToTable((string)null);
 
-                    b.HasDiscriminator<string>("ItemType").HasValue("Item");
-
-                    b.UseTphMappingStrategy();
+                    b.UseTpcMappingStrategy();
                 });
 
             modelBuilder.Entity("EShop.Api.Models.ItemComment", b =>
@@ -440,7 +436,7 @@ namespace EShop.Api.Migrations
                     b.Property<int?>("Size")
                         .HasColumnType("integer");
 
-                    b.HasDiscriminator().HasValue("Clothing");
+                    b.ToTable("ClothingItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Items.Electronics", b =>
@@ -456,16 +452,7 @@ namespace EShop.Api.Migrations
                     b.Property<string>("Model")
                         .HasColumnType("text");
 
-                    b.ToTable("Items", t =>
-                        {
-                            t.Property("Color")
-                                .HasColumnName("Electronics_Color");
-
-                            t.Property("Manufacturer")
-                                .HasColumnName("Electronics_Manufacturer");
-                        });
-
-                    b.HasDiscriminator().HasValue("Electronics");
+                    b.ToTable("ElectronicsItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Items.Footwear", b =>
@@ -481,16 +468,7 @@ namespace EShop.Api.Migrations
                     b.Property<int?>("ShoeSize")
                         .HasColumnType("integer");
 
-                    b.ToTable("Items", t =>
-                        {
-                            t.Property("Color")
-                                .HasColumnName("Footwear_Color");
-
-                            t.Property("Manufacturer")
-                                .HasColumnName("Footwear_Manufacturer");
-                        });
-
-                    b.HasDiscriminator().HasValue("Footwear");
+                    b.ToTable("FootwearItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Items.Furniture", b =>
@@ -506,13 +484,7 @@ namespace EShop.Api.Migrations
                     b.Property<string>("Material")
                         .HasColumnType("text");
 
-                    b.ToTable("Items", t =>
-                        {
-                            t.Property("Color")
-                                .HasColumnName("Furniture_Color");
-                        });
-
-                    b.HasDiscriminator().HasValue("Furniture");
+                    b.ToTable("FurnitureItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Items.Instrument", b =>
@@ -528,13 +500,7 @@ namespace EShop.Api.Migrations
                     b.Property<int?>("Year")
                         .HasColumnType("integer");
 
-                    b.ToTable("Items", t =>
-                        {
-                            t.Property("Manufacturer")
-                                .HasColumnName("Instrument_Manufacturer");
-                        });
-
-                    b.HasDiscriminator().HasValue("Instrument");
+                    b.ToTable("InstrumentItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Items.Transport", b =>
@@ -550,19 +516,7 @@ namespace EShop.Api.Migrations
                     b.Property<int?>("Year")
                         .HasColumnType("integer");
 
-                    b.ToTable("Items", t =>
-                        {
-                            t.Property("Manufacturer")
-                                .HasColumnName("Transport_Manufacturer");
-
-                            t.Property("Model")
-                                .HasColumnName("Transport_Model");
-
-                            t.Property("Year")
-                                .HasColumnName("Transport_Year");
-                        });
-
-                    b.HasDiscriminator().HasValue("Transport");
+                    b.ToTable("TransportItems", (string)null);
                 });
 
             modelBuilder.Entity("EShop.Api.Models.Chat.Message", b =>
