@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import type { ChatMessage } from "../types";
 import * as signalR from "@microsoft/signalr";
 import { useAuth } from "../AuthContext";
+import { getConversations } from "../services/chatService";
+import CreateShipmentModal from "../components/CreateShipmentModal";
 
 const API = "http://localhost:5145/api/Chat";
 
@@ -15,6 +17,32 @@ export default function ChatDetails() {
     const [loading, setLoading] = useState(true);
     const [sending, setSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [chatInfo, setChatInfo] = useState<{
+        itemId: number;
+        itemName: string | null;
+        receiverId: string;
+    } | null>(null);
+    const [showShipmentModal, setShowShipmentModal] = useState(false);
+
+    useEffect(() => {
+        if (!conversationId || !currentUserId) return;
+
+        getConversations()
+            .then((list) => {
+                const conv = list.find((c) => c.id === Number(conversationId));
+                if (conv) {
+                    const otherUserId =
+                        conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
+                    setChatInfo({
+                        itemId: conv.itemId,
+                        itemName: conv.itemName ?? null,
+                        receiverId: otherUserId,
+                    });
+                }
+            })
+            .catch(() => { });
+    }, [conversationId, currentUserId]);
+
     useEffect(() => {
         if (!conversationId) return;
 
@@ -27,7 +55,6 @@ export default function ChatDetails() {
 
         const handleReceiveMessage = (message: ChatMessage) => {
             setMessages((currentMessages) => {
-               
                 if (currentMessages.some(m => m.id === message.id)) {
                     return currentMessages;
                 }
@@ -142,7 +169,6 @@ export default function ChatDetails() {
                 throw new Error("Nepavyko išsiųsti žinutės.");
             }
 
-
             setText("");
         } catch (error) {
             console.error("Klaida siunčiant žinutę:", error);
@@ -154,108 +180,127 @@ export default function ChatDetails() {
 
     if (loading) {
         return (
-            <div className= "container mt-4" >
-            <div className="alert alert-info" >
-                Kraunamos žinutės...
-        </div>
+            <div className="container mt-4">
+                <div className="alert alert-info">
+                    Kraunamos žinutės...
+                </div>
             </div>
         );
     }
 
     return (
-        <div className= "container mt-4" >
-        <Link
-                to="/chats"
-    className = "btn btn-secondary btn-sm mb-3"
-        >
-                ← Atgal į pokalbius
-        </Link>
-
-        < h2 className = "mb-4" >
-                💬 Pokalbis
-        </h2>
-
-    {
-        error && (
-            <div className="alert alert-danger" >
-            { error }
-                </div>
-            )
-    }
-
-    <div
-    className="card p-3 mb-3"
-    style = {{
-        minHeight: "350px",
-            maxHeight: "500px",
-                overflowY: "auto",
-    }
-}
->
-    {
-        messages.length === 0 ? (
-            <p className= "text-muted text-center" >
-            Pokalbyje dar nėra žinučių.
-        </p>
-    ) : (
-                messages.map((message) => {
-                    const isMine = message.senderId === currentUserId;
-
-                    return (
-                        <div
-                    key= { message.id }
-                    className = {`d-flex mb-3 ${isMine
-                            ? "justify-content-end"
-                            : "justify-content-start"
-                        }`
-                }
+        <div className="container mt-4">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <Link
+                    to="/chats"
+                    className="btn btn-secondary btn-sm"
                 >
-                    <div
-                        className={`p-3 rounded ${isMine
-                        ? "bg-primary text-white"
-                        : "bg-light"
-                    }`}
-                    style = {{ maxWidth: "70%" }}
-                    >
-                    <div>{ message.text } </div>
+                    ← Atgal į pokalbius
+                </Link>
 
-                    < small
-                            className = {
-                        isMine
-                        ? "text-white-50"
-                            : "text-muted"
+                {chatInfo && (
+                    <button
+                        type="button"
+                        className="btn btn-success btn-sm"
+                        onClick={() => setShowShipmentModal(true)}
+                    >
+                        Siųsti prekę šiam pašnekovui
+                    </button>
+                )}
+            </div>
+
+            <h2 className="mb-4">
+                Pokalbis
+            </h2>
+
+            {error && (
+                <div className="alert alert-danger">
+                    {error}
+                </div>
+            )}
+
+            <div
+                className="card p-3 mb-3"
+                style={{
+                    minHeight: "350px",
+                    maxHeight: "500px",
+                    overflowY: "auto",
+                }}
+            >
+                {messages.length === 0 ? (
+                    <p className="text-muted text-center">
+                        Pokalbyje dar nėra žinučių.
+                    </p>
+                ) : (
+                    messages.map((message) => {
+                        const isMine = message.senderId === currentUserId;
+
+                        return (
+                            <div
+                                key={message.id}
+                                className={`d-flex mb-3 ${isMine
+                                        ? "justify-content-end"
+                                        : "justify-content-start"
+                                    }`}
+                            >
+                                <div
+                                    className={`p-3 rounded ${isMine
+                                            ? "bg-primary text-white"
+                                            : "bg-light"
+                                        }`}
+                                    style={{ maxWidth: "70%" }}
+                                >
+                                    <div>{message.text}</div>
+
+                                    <small
+                                        className={
+                                            isMine
+                                                ? "text-white-50"
+                                                : "text-muted"
+                                        }
+                                    >
+                                        {new Date(message.sentAt).toLocaleString()}
+                                    </small>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+
+            <form
+                onSubmit={handleSendMessage}
+                className="d-flex gap-2"
+            >
+                <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Rašykite žinutę..."
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
+                    disabled={sending}
+                />
+
+                <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={sending || !text.trim()}
+                >
+                    {sending ? "Siunčiama..." : "Siųsti"}
+                </button>
+            </form>
+
+            {showShipmentModal && chatInfo && (
+                <CreateShipmentModal
+                    itemId={chatInfo.itemId}
+                    itemName={chatInfo.itemName}
+                    defaultReceiverId={chatInfo.receiverId}
+                    onClose={() => setShowShipmentModal(false)}
+                    onCreated={() =>
+                        alert("Siunta sukurta! Ją rasite skiltyje „Siuntos“.")
                     }
-                    >
-                    { new Date(message.sentAt).toLocaleString() }
-                    </small>
-                    </div>
-                    </div>
-                );
-        })
-    )}
-</div>
-
-    < form
-onSubmit = { handleSendMessage }
-className = "d-flex gap-2"
-    >
-    <input
-        type="text"
-className = "form-control"
-placeholder = "Rašykite žinutę..."
-value = { text }
-onChange = {(event) => setText(event.target.value)}
-disabled = { sending }
-    />
-
-    <button
-        type="submit"
-className = "btn btn-primary"
-disabled = { sending || !text.trim()}
-    >
-{ sending? "Siunčiama...": "Siųsti" }
-    </button>
-    </form>
-    </div>
+                />
+            )}
+        </div>
     );
 }
