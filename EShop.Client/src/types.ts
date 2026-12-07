@@ -1,4 +1,3 @@
-
 export type ItemCategory =
     | "Clothing"
     | "Electronics"
@@ -46,12 +45,13 @@ export interface ItemDto {
 
     instrumentType?: string | null;
 }
+
 export interface Conversation {
     id: number;
     user1Id: string;
     user2Id: string;
     itemId: number;
-    itemName: string | null;
+    itemName?: string | null;
 }
 
 export interface ChatMessage {
@@ -63,17 +63,32 @@ export interface ChatMessage {
     isMine?: boolean;
 }
 
-export interface Conversation {
+export type DeliveryMethod = "ParcelLocker" | "Courier" | "PostOffice";
+
+export type ShipmentStatus = "Created" | "Shipped" | "Delivered" | "Cancelled";
+
+export interface ShipmentResponse {
     id: number;
-    user1Id: string;
-    user2Id: string;
     itemId: number;
+    itemName: string | null;
+    senderId: string;
+    receiverId: string;
+    method: DeliveryMethod;
+    recipientName: string;
+    phoneNumber: string;
+    destination: string;
+    trackingCode: string | null;
+    status: ShipmentStatus;
+    createdAt: string;
+    shippedAt: string | null;
+    deliveredAt: string | null;
 }
 
-export interface ChatMessage {
-    id: number;
-    conversationId: number;
-    senderId: string;
-    text: string;
-    sentAt: string;
+export interface CreateShipmentRequest {
+    itemId: number;
+    receiverId: string;
+    method: DeliveryMethod;
+    recipientName: string;
+    phoneNumber: string;
+    destination: string;
 }
