@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using EShop.Api.Models;
 using EShop.Api.Models.Items;
 using EShop.Api.Models.Chat;
+
 namespace EShop.Api.Data;
 
 public class AppDbContext : IdentityDbContext<IdentityUser>
@@ -20,6 +21,7 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<ItemReport> ItemReports => Set<ItemReport>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,5 +47,24 @@ public class AppDbContext : IdentityDbContext<IdentityUser>
         modelBuilder.Entity<ItemReport>()
             .Property(report => report.Status)
             .HasConversion<string>();
+
+        modelBuilder.Entity<Shipment>()
+            .Property(s => s.Method)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Shipment>()
+            .Property(s => s.Status)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<Shipment>()
+            .HasIndex(s => s.SenderId);
+
+        modelBuilder.Entity<Shipment>()
+            .HasIndex(s => s.ReceiverId);
+
+        modelBuilder.Entity<Shipment>()
+            .HasIndex(s => s.ItemId)
+            .IsUnique()
+            .HasFilter("\"Status\" <> 'Cancelled'");
     }
 }
