@@ -31,12 +31,35 @@ export default function NavMenu() {
           >
             Daiktai
           </NavLink>
-          <NavLink
-            to="/my-items"
-            className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
-          >
-            Mano daiktai
-          </NavLink>
+
+          {!loading && user && (
+            <>
+              <NavLink
+                to="/my-items"
+                className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
+              >
+                Mano daiktai
+              </NavLink>
+              <NavLink
+                to="/chats"
+                className={({ isActive }) =>
+                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                  }`
+                }
+              >
+                Pokalbiai
+              </NavLink>
+              <NavLink
+                to="/shipments"
+                className={({ isActive }) =>
+                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                  }`
+                }
+              >
+                Siuntos
+              </NavLink>
+            </>
+          )}
 
           {(user?.roles.includes("Moderator") ||
             user?.roles.includes("Admin")) && (
@@ -60,29 +83,6 @@ export default function NavMenu() {
             >
               Administravimas
             </NavLink>
-          )}
-
-          {!loading && user && (
-            <>
-              <NavLink
-                to="/chats"
-                className={({ isActive }) =>
-                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
-                  }`
-                }
-              >
-                Pokalbiai
-              </NavLink>
-              <NavLink
-                to="/shipments"
-                className={({ isActive }) =>
-                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
-                  }`
-                }
-              >
-                Siuntos
-              </NavLink>
-            </>
           )}
 
           {!loading &&

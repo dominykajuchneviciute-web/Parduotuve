@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { ChatMessage } from "../types";
+import type { ChatMessage, ItemDto } from "../types";
 import * as signalR from "@microsoft/signalr";
 import { useAuth } from "../AuthContext";
 import { getConversations } from "../services/chatService";
@@ -21,6 +21,7 @@ export default function ChatDetails() {
         itemId: number;
         itemName: string | null;
         receiverId: string;
+        isItemOwner: boolean;
     } | null>(null);
     const [showShipmentModal, setShowShipmentModal] = useState(false);
 
@@ -28,17 +29,33 @@ export default function ChatDetails() {
         if (!conversationId || !currentUserId) return;
 
         getConversations()
-            .then((list) => {
+            .then(async (list) => {
                 const conv = list.find((c) => c.id === Number(conversationId));
-                if (conv) {
-                    const otherUserId =
-                        conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
-                    setChatInfo({
-                        itemId: conv.itemId,
-                        itemName: conv.itemName ?? null,
-                        receiverId: otherUserId,
-                    });
+                if (!conv) return;
+
+                const otherUserId =
+                    conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
+
+                let isOwner = false;
+                try {
+                    const itemRes = await fetch(
+                        `http://localhost:5145/api/items/${conv.itemId}`,
+                        { credentials: "include" }
+                    );
+                    if (itemRes.ok) {
+                        const itemData: ItemDto = await itemRes.json();
+                        isOwner = itemData.ownerId === currentUserId;
+                    }
+                } catch {
+                    isOwner = false;
                 }
+
+                setChatInfo({
+                    itemId: conv.itemId,
+                    itemName: conv.itemName ?? null,
+                    receiverId: otherUserId,
+                    isItemOwner: isOwner,
+                });
             })
             .catch(() => { });
     }, [conversationId, currentUserId]);
@@ -198,7 +215,7 @@ export default function ChatDetails() {
                     ← Atgal į pokalbius
                 </Link>
 
-                {chatInfo && (
+                {chatInfo?.isItemOwner && (
                     <button
                         type="button"
                         className="btn btn-success btn-sm"
@@ -239,14 +256,14 @@ export default function ChatDetails() {
                             <div
                                 key={message.id}
                                 className={`d-flex mb-3 ${isMine
-                                        ? "justify-content-end"
-                                        : "justify-content-start"
+                                    ? "justify-content-end"
+                                    : "justify-content-start"
                                     }`}
                             >
                                 <div
                                     className={`p-3 rounded ${isMine
-                                            ? "bg-primary text-white"
-                                            : "bg-light"
+                                        ? "bg-primary text-white"
+                                        : "bg-light"
                                         }`}
                                     style={{ maxWidth: "70%" }}
                                 >
