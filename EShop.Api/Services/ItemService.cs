@@ -1,230 +1,283 @@
 using EShop.Api.Data;
-using EShop.Api.DTO.Items;
 using EShop.Api.Enum;
+using EShop.Api.Models;
 using EShop.Api.Generics;
 using EShop.Api.Models.Items;
 using EShop.Api.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using EShop.Api.DTO;
+using EShop.Api.Factories;
 
 namespace EShop.Api.Services;
 
-public class ItemService(
-    AppDbContext context,
-    ItemFilterRegistry<Item> filterRegistry) : IItemService
+public class ItemService : IItemService
 {
-    public async Task<ItemResponse> CreateAsync(
-        CreateItemRequest request,
-        string? ownerId)
+    private readonly AppDbContext _context;
+    private readonly ItemFilterRegistry<Item> _filterRegistry;
+
+    public ItemService(
+        AppDbContext context,
+        ItemFilterRegistry<Item> filterRegistry)
     {
-        if (string.IsNullOrWhiteSpace(request.Name))
-        {
-            throw new ArgumentException("Pavadinimas privalomas");
-        }
+        _context = context;
+        _filterRegistry = filterRegistry;
 
-        Item item = request.Category switch
-        {
-            ItemCategory.Clothing => new Clothing
-            {
-                Size = request.Size,
-                Color = request.Color,
-                Manufacturer = request.Manufacturer
-            },
-            ItemCategory.Electronics => new Electronics
-            {
-                Manufacturer = request.Manufacturer,
-                Model = request.Model,
-                Color = request.Color
-            },
-            ItemCategory.Furniture => new Furniture
-            {
-                Material = request.Material,
-                Dimensions = request.Dimensions,
-                Color = request.Color
-            },
-            ItemCategory.Transport => new Transport
-            {
-                Manufacturer = request.Manufacturer,
-                Model = request.Model,
-                Year = request.Year
-            },
-            ItemCategory.Footwear => new Footwear
-            {
-                ShoeSize = request.ShoeSize,
-                Color = request.Color,
-                Manufacturer = request.Manufacturer
-            },
-            ItemCategory.Instrument => new Instrument
-            {
-                InstrumentType = request.InstrumentType,
-                Manufacturer = request.Manufacturer,
-                Year = request.Year
-            },
-            _ => throw new ArgumentException("Netinkama kategorija")
-        };
+        _filterRegistry.Register<Clothing>(
+        "clothing",
+        ApplyClothingFilters);
 
-        item.Name = request.Name.Trim();
-        item.Description = request.Description;
-        item.Condition = request.Condition;
-        item.OwnerId = ownerId;
+        _filterRegistry.Register<Electronics>(
+            "electronics",
+            ApplyElectronicsFilters);
 
-        context.Items.Add(item);
-        await context.SaveChangesAsync();
+        _filterRegistry.Register<Furniture>(
+            "furniture",
+            ApplyFurnitureFilters);
 
-        return ItemMapper.ToResponse(item);
+        _filterRegistry.Register<Transport>(
+            "transport",
+            ApplyTransportFilters);
+
+        _filterRegistry.Register<Footwear>(
+            "footwear",
+            ApplyFootwearFilters);
+
+        _filterRegistry.Register<Instrument>(
+            "instrument",
+            ApplyInstrumentFilters);
     }
 
-    public async Task<List<ItemResponse>> GetAllAsync(
-        ItemFilterQuery query)
+    public async Task<List<Item>> GetAllAsync()
     {
-        var itemsQuery = context.Items
-            .AsNoTracking()
-            .Where(item => !context.Shipments.Any(s =>
+        return await _context.Items
+            .Where(item => !_context.Shipments.Any(s =>
                 s.ItemId == item.Id &&
                 (s.Status == ShipmentStatus.Shipped ||
-                 s.Status == ShipmentStatus.Delivered)));
-
-        itemsQuery = filterRegistry.ApplyAll(itemsQuery, query);
-
-        var items = await itemsQuery
-            .OrderByDescending(i => i.Id)
+                 s.Status == ShipmentStatus.Delivered)))
             .ToListAsync();
-
-        return items.Select(ItemMapper.ToResponse).ToList();
     }
 
-    public async Task<List<ItemResponse>> GetByOwnerAsync(string ownerId)
+    public async Task<List<Item>> GetFilteredAsync(ItemFilter filter)
     {
-        var items = await context.Items
-            .AsNoTracking()
-            .Where(i => i.OwnerId == ownerId &&
-                !context.Shipments.Any(s =>
-                    s.ItemId == i.Id &&
+        var query = _context.Items
+            .Where(item => !_context.Shipments.Any(s =>
+                s.ItemId == item.Id &&
+                (s.Status == ShipmentStatus.Shipped ||
+                 s.Status == ShipmentStatus.Delivered)))
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var name = filter.Name.Trim();
+            query = query.Where(item => EF.Functions.ILike(item.Name, $"%{name}%"));
+        }
+
+        if (filter.Condition.HasValue)
+        {
+            query = query.Where(item => item.Condition == filter.Condition.Value);
+        }
+
+        var itemType = filter.ItemType?.Trim().ToLowerInvariant();
+
+        query = _filterRegistry.Apply(query, itemType, filter);
+
+        return await query.ToListAsync();
+    }
+
+    public async Task<Item?> GetByIdAsync(int id)
+    {
+        return await _context.Items
+            .FirstOrDefaultAsync(item => item.Id == id);
+    }
+
+    public async Task<List<Item>> GetByOwnerAsync(string ownerId)
+    {
+        return await _context.Items
+            .Where(item => item.OwnerId == ownerId &&
+                !_context.Shipments.Any(s =>
+                    s.ItemId == item.Id &&
                     (s.Status == ShipmentStatus.Shipped ||
                      s.Status == ShipmentStatus.Delivered)))
-            .OrderByDescending(i => i.Id)
             .ToListAsync();
-
-        return items.Select(ItemMapper.ToResponse).ToList();
     }
 
-    public async Task<ItemResponse?> GetByIdAsync(int id)
+    public async Task<Item> AddAsync(Item item)
     {
-        var item = await context.Items
-            .AsNoTracking()
-            .FirstOrDefaultAsync(i => i.Id == id);
+        _context.Items.Add(item);
+        await _context.SaveChangesAsync();
 
-        return item is null ? null : ItemMapper.ToResponse(item);
+        return item;
     }
 
-    public async Task<ItemResponse?> UpdateAsync(
+    public async Task<List<Item>> AddRangeAsync(List<Item> items)
+    {
+        _context.Items.AddRange(items);
+        await _context.SaveChangesAsync();
+
+        return items;
+    }
+
+    public async Task<bool> DeleteAsync(int id, string ownerId)
+    {
+        var item = await _context.Items
+            .FirstOrDefaultAsync(item =>
+                item.Id == id && item.OwnerId == ownerId);
+
+        if (item == null)
+        {
+            return false;
+        }
+
+        _context.Items.Remove(item);
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> DeleteAsStaffAsync(int id)
+    {
+        var item = await _context.Items.FirstOrDefaultAsync(item => item.Id == id);
+        if (item is null)
+        {
+            return false;
+        }
+
+        var reports = _context.ItemReports.Where(report => report.ItemId == id);
+        var comments = _context.ItemComments.Where(comment => comment.ItemId == id);
+        var likes = _context.ItemLikes.Where(like => like.ItemId == id);
+        var savedItems = _context.ItemSaved.Where(saved => saved.ItemId == id);
+
+        _context.ItemReports.RemoveRange(reports);
+        _context.ItemComments.RemoveRange(comments);
+        _context.ItemLikes.RemoveRange(likes);
+        _context.ItemSaved.RemoveRange(savedItems);
+        _context.Items.Remove(item);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+    public async Task<bool> UpdateAsync(
+    int id,
+    UpdateItemRequest request,
+    string ownerId)
+    {
+        var item = await _context.Items.FirstOrDefaultAsync(
+            i => i.Id == id && i.OwnerId == ownerId);
+
+        if (item is null)
+            return false;
+
+        ItemFactory.Update(item, request);
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+
+    public async Task<bool> UpdateAsStaffAsync(
         int id,
-        UpdateItemRequest request,
-        string userId)
+        UpdateItemRequest request)
     {
-        var item = await context.Items.FirstOrDefaultAsync(i => i.Id == id);
+        var item = await _context.Items.FirstOrDefaultAsync(
+            i => i.Id == id);
+
         if (item is null)
-        {
-            return null;
-        }
-
-        if (item.OwnerId != userId)
-        {
-            throw new UnauthorizedAccessException(
-                "Neturite teisės redaguoti šio skelbimo");
-        }
-
-        if (request.Name is not null)
-        {
-            if (string.IsNullOrWhiteSpace(request.Name))
-            {
-                throw new ArgumentException("Pavadinimas negali būti tuščias");
-            }
-
-            item.Name = request.Name.Trim();
-        }
-
-        if (request.Description is not null)
-        {
-            item.Description = request.Description;
-        }
-
-        if (request.Condition.HasValue)
-        {
-            item.Condition = request.Condition.Value;
-        }
-
-        switch (item)
-        {
-            case Clothing clothing:
-                if (request.Size.HasValue) clothing.Size = request.Size;
-                if (request.Color is not null) clothing.Color = request.Color;
-                if (request.Manufacturer is not null) clothing.Manufacturer = request.Manufacturer;
-                break;
-
-            case Electronics electronics:
-                if (request.Manufacturer is not null) electronics.Manufacturer = request.Manufacturer;
-                if (request.Model is not null) electronics.Model = request.Model;
-                if (request.Color is not null) electronics.Color = request.Color;
-                break;
-
-            case Furniture furniture:
-                if (request.Material is not null) furniture.Material = request.Material;
-                if (request.Dimensions is not null) furniture.Dimensions = request.Dimensions;
-                if (request.Color is not null) furniture.Color = request.Color;
-                break;
-
-            case Transport transport:
-                if (request.Manufacturer is not null) transport.Manufacturer = request.Manufacturer;
-                if (request.Model is not null) transport.Model = request.Model;
-                if (request.Year.HasValue) transport.Year = request.Year;
-                break;
-
-            case Footwear footwear:
-                if (request.ShoeSize.HasValue) footwear.ShoeSize = request.ShoeSize;
-                if (request.Color is not null) footwear.Color = request.Color;
-                if (request.Manufacturer is not null) footwear.Manufacturer = request.Manufacturer;
-                break;
-
-            case Instrument instrument:
-                if (request.InstrumentType is not null) instrument.InstrumentType = request.InstrumentType;
-                if (request.Manufacturer is not null) instrument.Manufacturer = request.Manufacturer;
-                if (request.Year.HasValue) instrument.Year = request.Year;
-                break;
-        }
-
-        await context.SaveChangesAsync();
-        return ItemMapper.ToResponse(item);
-    }
-
-    public async Task<bool> DeleteAsync(int id, string userId)
-    {
-        var item = await context.Items.FirstOrDefaultAsync(i => i.Id == id);
-        if (item is null)
-        {
             return false;
-        }
 
-        if (item.OwnerId != userId)
-        {
-            throw new UnauthorizedAccessException(
-                "Neturite teisės ištrinti šio skelbimo");
-        }
+        ItemFactory.Update(item, request);
 
-        context.Items.Remove(item);
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
+
         return true;
     }
-
-    public async Task<bool> DeleteAsModeratorAsync(int id)
+    private static IQueryable<Clothing> ApplyClothingFilters(
+        IQueryable<Clothing> query,
+        ItemFilter filter)
     {
-        var item = await context.Items.FirstOrDefaultAsync(i => i.Id == id);
-        if (item is null)
+        if (filter.Size.HasValue)
         {
-            return false;
+            query = query.Where(item => item.Size == filter.Size.Value);
         }
 
-        context.Items.Remove(item);
-        await context.SaveChangesAsync();
-        return true;
+        query = WhereContains(query, filter.Color, nameof(Clothing.Color));
+        return WhereContains(query, filter.Manufacturer, nameof(Clothing.Manufacturer));
+    }
+
+    private static IQueryable<Electronics> ApplyElectronicsFilters(
+        IQueryable<Electronics> query,
+        ItemFilter filter)
+    {
+        query = WhereContains(query, filter.Manufacturer, nameof(Electronics.Manufacturer));
+        query = WhereContains(query, filter.Model, nameof(Electronics.Model));
+        return WhereContains(query, filter.Color, nameof(Electronics.Color));
+    }
+
+    private static IQueryable<Furniture> ApplyFurnitureFilters(
+        IQueryable<Furniture> query,
+        ItemFilter filter)
+    {
+        query = WhereContains(query, filter.Material, nameof(Furniture.Material));
+        query = WhereContains(query, filter.Color, nameof(Furniture.Color));
+        return WhereContains(query, filter.Dimensions, nameof(Furniture.Dimensions));
+    }
+
+    private static IQueryable<Transport> ApplyTransportFilters(
+        IQueryable<Transport> query,
+        ItemFilter filter)
+    {
+        query = WhereContains(query, filter.Manufacturer, nameof(Transport.Manufacturer));
+        query = WhereContains(query, filter.Model, nameof(Transport.Model));
+
+        if (filter.Year.HasValue)
+        {
+            query = query.Where(item => item.Year == filter.Year.Value);
+        }
+
+        return query;
+    }
+
+    private static IQueryable<Footwear> ApplyFootwearFilters(
+        IQueryable<Footwear> query,
+        ItemFilter filter)
+    {
+        if (filter.ShoeSize.HasValue)
+        {
+            query = query.Where(item => item.ShoeSize == filter.ShoeSize.Value);
+        }
+
+        query = WhereContains(query, filter.Color, nameof(Footwear.Color));
+        return WhereContains(query, filter.Manufacturer, nameof(Footwear.Manufacturer));
+    }
+
+    private static IQueryable<Instrument> ApplyInstrumentFilters(
+        IQueryable<Instrument> query,
+        ItemFilter filter)
+    {
+        query = WhereContains(query, filter.InstrumentType, nameof(Instrument.InstrumentType));
+        query = WhereContains(query, filter.Manufacturer, nameof(Instrument.Manufacturer));
+
+        if (filter.Year.HasValue)
+        {
+            query = query.Where(item => item.Year == filter.Year.Value);
+        }
+
+        return query;
+    }
+
+    private static IQueryable<TItem> WhereContains<TItem>(
+        IQueryable<TItem> query,
+        string? value,
+        string propertyName)
+        where TItem : Item
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return query;
+        }
+
+        var searchValue = value.Trim();
+        return query.Where(item =>
+            EF.Functions.ILike(
+                EF.Property<string>(item, propertyName),
+                $"%{searchValue}%"));
     }
 }

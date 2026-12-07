@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { ItemCategory, ItemDto, ItemFilterState } from "../types";
 import { useAuth } from "../AuthContext";
 
@@ -35,26 +35,29 @@ const emptyFilters: ItemFilterState = {
   shoeSize: "",
   year: "",
 };
+
 const conditionLabels: Record<string, string> = {
-    "0": "Naujas",
-    "1": "Labai geras",
-    "2": "Geras",
-    "3": "Patenkinamas",
-    "4": "Naudotas",
-    "5": "Labai naudotas",
-    New: "Naujas",
-    VeryGood: "Labai geras",
-    Good: "Geras",
-    Decent: "Patenkinamas",
-    Used: "Naudotas",
-    VeryUsed: "Labai naudotas",
+  "0": "Naujas",
+  "1": "Labai geras",
+  "2": "Geras",
+  "3": "Patenkinamas",
+  "4": "Naudotas",
+  "5": "Labai naudotas",
+  New: "Naujas",
+  VeryGood: "Labai geras",
+  Good: "Geras",
+  Decent: "Patenkinamas",
+  Used: "Naudotas",
+  VeryUsed: "Labai naudotas",
 };
 
 function getConditionLabel(condition: string | number): string {
-    return conditionLabels[String(condition)] ?? String(condition);
+  return conditionLabels[String(condition)] ?? String(condition);
 }
+
 export default function Items() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [allItems, setAllItems] = useState<ItemDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -86,51 +89,50 @@ export default function Items() {
       year: filters.year,
     };
 
-      Object.entries(filterParameters).forEach(([key, value]) => {
-          if (value.trim()) {
-              query.set(key, value.trim());
-          }
-      });
+    Object.entries(filterParameters).forEach(([key, value]) => {
+      if (value.trim()) {
+        query.set(key, value.trim());
+      }
+    });
 
-      const loadItems = async () => {
-          setIsLoading(true);
-          setErrorMessage("");
+    const loadItems = async () => {
+      setIsLoading(true);
+      setErrorMessage("");
 
-          try {
-              const res = await fetch(
-                  `http://localhost:5145/api/items?${query.toString()}`,
-                  { signal: controller.signal },
-              );
+      try {
+        const res = await fetch(
+          `http://localhost:5145/api/items?${query.toString()}`,
+          { signal: controller.signal },
+        );
 
-              if (!res.ok) {
-                  const message = await res.text();
-                  throw new Error(message || "Klaida gaunant duomenis");
-              }
+        if (!res.ok) {
+          const message = await res.text();
+          throw new Error(message || "Klaida gaunant duomenis");
+        }
 
-              const data = (await res.json()) as ItemDto[];
-              setAllItems(data);
-          } catch (error: unknown) {
-              if (error instanceof DOMException && error.name === "AbortError") {
-                  return;
-              }
+        const data = (await res.json()) as ItemDto[];
+        setAllItems(data);
+      } catch (error: unknown) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
 
-              const message =
-                  error instanceof Error ? error.message : "Nežinoma serverio klaida";
-              setErrorMessage("Nepavyko pasiekti serverio: " + message);
-          } finally {
-              if (!controller.signal.aborted) {
-                  setIsLoading(false);
-              }
-          }
-      };
+        const message =
+          error instanceof Error ? error.message : "Nežinoma serverio klaida";
+        setErrorMessage("Nepavyko pasiekti serverio: " + message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
 
-      void loadItems();
+    void loadItems();
 
-      return () => controller.abort();
+    return () => controller.abort();
   }, [filters]);
 
-    const filteredItems = allItems;
-
+  const filteredItems = allItems;
 
   const resetFilters = () => {
     setFilters(emptyFilters);
@@ -138,6 +140,15 @@ export default function Items() {
 
   const getCategoryLabel = (item: ItemDto): string =>
     item.itemType ? categoryLabels[item.itemType] : "Daiktas";
+
+  const handleOfferItemClick = () => {
+    if (!user) {
+      alert("Norėdami siūlyti daiktą, pirmiausia prisijunkite.");
+      navigate("/login");
+      return;
+    }
+    navigate("/my-items");
+  };
 
   const deleteItem = async (itemId: number) => {
     if (!window.confirm("Ar tikrai norite ištrinti šį skelbimą?")) return;
@@ -154,6 +165,7 @@ export default function Items() {
 
     setErrorMessage("Nepavyko ištrinti skelbimo.");
   };
+
   return (
     <div className="container mt-4">
       <div className="row">
@@ -174,8 +186,8 @@ export default function Items() {
 
             <div className="mb-3">
               <label className="form-label">Būklė (Condition):</label>
-              <select 
-                className="form-select" 
+              <select
+                className="form-select"
                 value={filters.selectedCondition}
                 onChange={(e) =>
                   updateFilter("selectedCondition", e.target.value)
@@ -428,7 +440,13 @@ export default function Items() {
         <div className="col-md-9">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h3>Visi siūlomi daiktai</h3>
-            <Link to="/my-items" className="btn btn-success">+ Siūlyti daiktą</Link>
+            <button
+              type="button"
+              className="btn btn-success"
+              onClick={handleOfferItemClick}
+            >
+              + Siūlyti daiktą
+            </button>
           </div>
 
           {isLoading && <div className="alert alert-info">Kraunami daiktai iš serverio...</div>}
@@ -445,114 +463,90 @@ export default function Items() {
                     {item.manufacturer || "Prekė"}
                   </div>
                   <div className="card-body d-flex flex-column">
-                    <h5 className="card-title" > { item.name } </h5>
+                    <h5 className="card-title">{item.name}</h5>
 
-                       < div className = "mb-2" >
-                            <span className="badge bg-primary me-1" >
-                            { getCategoryLabel(item) }
-                                </span>
+                    <div className="mb-2">
+                      <span className="badge bg-primary me-1">
+                        {getCategoryLabel(item)}
+                      </span>
 
-                    {
-                   
-                        item.condition != null && (
-                            <span className="badge bg-secondary me-1" >
-                            { getConditionLabel(item.condition) }
-                                </span>
-                        )
-                    
-                    }
-
-                    {
-                        item.size != null && (
-                            <span className="badge bg-info text-dark me-1" >
-                                Dydis: { item.size }
+                      {item.condition != null && (
+                        <span className="badge bg-secondary me-1">
+                          {getConditionLabel(item.condition)}
                         </span>
-                      )
-                    }
+                      )}
 
-                    {
-                        item.shoeSize != null && (
-                            <span className="badge bg-info text-dark me-1" >
-                                Avalynės dydis: { item.shoeSize }
+                      {item.size != null && (
+                        <span className="badge bg-info text-dark me-1">
+                          Dydis: {item.size}
                         </span>
-                      )
-                    }
+                      )}
+
+                      {item.shoeSize != null && (
+                        <span className="badge bg-info text-dark me-1">
+                          Avalynės dydis: {item.shoeSize}
+                        </span>
+                      )}
                     </div>
 
-                    {
-                        item.manufacturer && (
-                            <p className="small mb-1" >
-                                Gamintojas: { item.manufacturer }
-                        </p>
-                    )
-                    }
+                    {item.manufacturer && (
+                      <p className="small mb-1">
+                        Gamintojas: {item.manufacturer}
+                      </p>
+                    )}
 
-                    {
-                        item.color && (
-                            <p className="small mb-1" >
-                                Spalva: { item.color }
-                        </p>
-                    )
-                    }
+                    {item.color && (
+                      <p className="small mb-1">
+                        Spalva: {item.color}
+                      </p>
+                    )}
 
-                    {
-                        item.model && (
-                            <p className="small mb-1" >
-                                Modelis: { item.model }
-                        </p>
-                    )
-                    }
+                    {item.model && (
+                      <p className="small mb-1">
+                        Modelis: {item.model}
+                      </p>
+                    )}
 
-                    {
-                        item.material && (
-                            <p className="small mb-1" >
-                                Medžiaga: { item.material }
-                        </p>
-                    )
-                    }
+                    {item.material && (
+                      <p className="small mb-1">
+                        Medžiaga: {item.material}
+                      </p>
+                    )}
 
-                    {
-                        item.dimensions && (
-                            <p className="small mb-1" >
-                                Matmenys: { item.dimensions }
-                        </p>
-                    )
-                    }
+                    {item.dimensions && (
+                      <p className="small mb-1">
+                        Matmenys: {item.dimensions}
+                      </p>
+                    )}
 
-                    {
-                        item.year != null && (
-                            <p className="small mb-1" >
-                                Metai: { item.year }
-                        </p>
-                    )
-                    }
+                    {item.year != null && (
+                      <p className="small mb-1">
+                        Metai: {item.year}
+                      </p>
+                    )}
 
-                    {
-                        item.instrumentType && (
-                            <p className="small mb-1" >
-                                Instrumento tipas: { item.instrumentType }
-                        </p>
-                    )
-                    }
+                    {item.instrumentType && (
+                      <p className="small mb-1">
+                        Instrumento tipas: {item.instrumentType}
+                      </p>
+                    )}
 
-                    <p className="card-text text-muted small flex-grow-1" >
-                    { item.description }
-                        </p>
+                    <p className="card-text text-muted small flex-grow-1">
+                      {item.description}
+                    </p>
                     <Link to={`/item/${item.id}`} className="btn btn-outline-primary btn-sm w-100 mt-2">
                       Peržiūrėti pasiūlymą
                     </Link>
-                    {
-                        (user?.roles.includes("Moderator") ||
-                            user?.roles.includes("Admin")) && (
-                            <button
-                        type="button"
-                        className = "btn btn-outline-danger btn-sm w-100 mt-2"
-                        onClick = {() => void deleteItem(item.id)
-                    }
-                      >
-                        Ištrinti skelbimą
-                            </button>
-                    )}
+                    {(user?.roles.includes("Moderator") ||
+                      user?.roles.includes("Admin")) && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm w-100 mt-2"
+                          onClick={() => void deleteItem(item.id)}
+                        >
+                          Ištrinti skelbimą
+                        </button>
+                      )}
                   </div>
                 </div>
               </div>
