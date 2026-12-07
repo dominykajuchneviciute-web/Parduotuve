@@ -17,7 +17,7 @@ const methodLabels: Record<DeliveryMethod, string> = {
 const statusConfig: Record<ShipmentStatus, { label: string; badge: string }> = {
     Created: { label: "Paruošta siuntimui", badge: "bg-warning text-dark" },
     Shipped: { label: "Išsiųsta", badge: "bg-primary" },
-    Delivered: { label: "Pristatyta", badge: "bg-success" },
+    Delivered: { label: "Gauta / Pristatyta", badge: "bg-success" },
     Cancelled: { label: "Atšaukta", badge: "bg-secondary" },
 };
 
@@ -89,11 +89,27 @@ export default function Shipments() {
         return <div className="container mt-4">Kraunamos siuntos...</div>;
     }
 
-    const outgoing = shipments.filter((s) => s.senderId === user?.id);
-    const incoming = shipments.filter((s) => s.receiverId === user?.id);
+    const outgoingActive = shipments.filter(
+        (s) => s.senderId === user?.id && s.status !== "Delivered"
+    );
+
+    const incomingActive = shipments.filter(
+        (s) => s.receiverId === user?.id && s.status !== "Delivered"
+    );
+
+    const completedShipments = shipments.filter(
+        (s) => s.status === "Delivered"
+    );
 
     const renderCard = (s: ShipmentResponse, isOutgoing: boolean) => {
         const st = statusConfig[s.status];
+        const roleLabel =
+            s.status === "Delivered"
+                ? s.receiverId === user?.id
+                    ? "Gavote šią prekę"
+                    : "Atidavėte šią prekę"
+                : null;
+
         return (
             <div key={s.id} className="card mb-3 shadow-sm">
                 <div className="card-body">
@@ -102,10 +118,15 @@ export default function Shipments() {
                             <h5 className="card-title mb-1">
                                 {s.itemName ?? `Prekė #${s.itemId}`}
                             </h5>
-                            <span className={`badge ${st.badge}`}>{st.label}</span>
+                            <span className={`badge ${st.badge} me-1`}>{st.label}</span>
+                            {roleLabel && (
+                                <span className="badge bg-light text-dark border">
+                                    {roleLabel}
+                                </span>
+                            )}
                         </div>
                         <small className="text-muted">
-                            Sukurta: {new Date(s.createdAt).toLocaleString()}
+                            {new Date(s.createdAt).toLocaleDateString()}
                         </small>
                     </div>
 
@@ -121,13 +142,18 @@ export default function Shipments() {
                         </div>
                         {s.trackingCode && (
                             <div className="mt-1">
-                                <strong>Siuntos sekimo kodas:</strong>{" "}
+                                <strong>Sekimo kodas:</strong>{" "}
                                 <span className="badge bg-info text-dark">{s.trackingCode}</span>
                             </div>
                         )}
                         {s.shippedAt && (
                             <div className="text-muted">
                                 Išsiųsta: {new Date(s.shippedAt).toLocaleString()}
+                            </div>
+                        )}
+                        {s.deliveredAt && (
+                            <div className="text-success fw-semibold">
+                                Gauta: {new Date(s.deliveredAt).toLocaleString()}
                             </div>
                         )}
                     </div>
@@ -137,7 +163,7 @@ export default function Shipments() {
                             <input
                                 type="text"
                                 className="form-control form-control-sm"
-                                style={{ maxWidth: "240px" }}
+                                style={{ maxWidth: "200px" }}
                                 placeholder="Sekimo kodas (nebūtina)"
                                 value={trackingInputs[s.id] ?? ""}
                                 onChange={(e) =>
@@ -153,7 +179,7 @@ export default function Shipments() {
                                 disabled={busyId === s.id}
                                 onClick={() => void handleShip(s.id)}
                             >
-                                Pažymėti kaip išsiųstą
+                                Išsiųsta
                             </button>
                             <button
                                 type="button"
@@ -161,7 +187,7 @@ export default function Shipments() {
                                 disabled={busyId === s.id}
                                 onClick={() => void handleCancel(s.id)}
                             >
-                                Atšaukti siuntą
+                                Atšaukti
                             </button>
                         </div>
                     )}
@@ -172,27 +198,40 @@ export default function Shipments() {
 
     return (
         <div className="container mt-4">
-            <h2 className="mb-4">Mano siuntos</h2>
+            <h2 className="mb-4">Mano siuntos ir mainų istorija</h2>
 
             {error && <div className="alert alert-danger">{error}</div>}
             {success && <div className="alert alert-success">{success}</div>}
 
             <div className="row">
-                <div className="col-md-6 mb-4">
-                    <h4 className="mb-3">Išsiųstos / siunčiamos ({outgoing.length})</h4>
-                    {outgoing.length === 0 ? (
-                        <p className="text-muted">Išsiųstų siuntų dar nėra.</p>
+                <div className="col-lg-4 mb-4">
+                    <h5 className="mb-3">Siunčiamos ({outgoingActive.length})</h5>
+                    {outgoingActive.length === 0 ? (
+                        <p className="text-muted small">Aktyvių siunčiamų siuntų nėra.</p>
                     ) : (
-                        outgoing.map((s) => renderCard(s, true))
+                        outgoingActive.map((s) => renderCard(s, true))
                     )}
                 </div>
 
-                <div className="col-md-6 mb-4">
-                    <h4 className="mb-3">Gaunamos siuntos ({incoming.length})</h4>
-                    {incoming.length === 0 ? (
-                        <p className="text-muted">Gaunamų siuntų dar nėra.</p>
+                <div className="col-lg-4 mb-4">
+                    <h5 className="mb-3">Gaunamos ({incomingActive.length})</h5>
+                    {incomingActive.length === 0 ? (
+                        <p className="text-muted small">Šiuo metu siuntų nelaukiate.</p>
                     ) : (
-                        incoming.map((s) => renderCard(s, false))
+                        incomingActive.map((s) => renderCard(s, false))
+                    )}
+                </div>
+
+                <div className="col-lg-4 mb-4">
+                    <h5 className="mb-3 text-success">
+                        Jau gautos / Atiduotos ({completedShipments.length})
+                    </h5>
+                    {completedShipments.length === 0 ? (
+                        <p className="text-muted small">
+                            Dar nėra užbaigtų (gautų) siuntų.
+                        </p>
+                    ) : (
+                        completedShipments.map((s) => renderCard(s, false))
                     )}
                 </div>
             </div>
