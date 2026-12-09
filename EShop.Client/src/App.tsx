@@ -11,7 +11,7 @@ import Chats from "./pages/Chats";
 import ChatDetails from "./pages/ChatDetails";
 import Moderation from "./pages/Moderation";
 import AdminPage from "./pages/AdminPage";
-
+import Shipments from "./pages/Shipments";
 
 export default function App() {
   return (
@@ -24,11 +24,12 @@ export default function App() {
             <Route path="item/:id" element={<ItemDetails />} />
             <Route path="my-items" element={<MyItems />} />
             <Route path="login" element={<Login />} />
-            < Route path = "register" element = {< Register />} />
-            < Route path = "chats" element = {< Chats />} />
-            < Route path = "chats/:conversationId" element = {< ChatDetails />} />
-            < Route path = "moderation" element = {< Moderation />} />
-            < Route path = "admin" element = {< AdminPage />} />
+            <Route path="register" element={<Register />} />
+            <Route path="chats" element={<Chats />} />
+            <Route path="chats/:conversationId" element={<ChatDetails />} />
+            <Route path="shipments" element={<Shipments />} />
+            <Route path="moderation" element={<Moderation />} />
+            <Route path="admin" element={<AdminPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

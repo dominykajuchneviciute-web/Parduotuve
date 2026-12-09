@@ -77,7 +77,7 @@ public class ItemServiceTests
         await context.SaveChangesAsync();
 
         var service = new ItemService(context, new ItemFilterRegistry<Item>());
-        var result = await service.DeleteAsModeratorAsync(item.Id);
+        var result = await service.DeleteAsStaffAsync(item.Id);
 
         Assert.True(result);
         Assert.Empty(context.Items);

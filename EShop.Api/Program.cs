@@ -33,6 +33,7 @@ builder.Services.AddScoped<ICommentLikeService, CommentLikeService>();
 builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IShipmentService, ShipmentService>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<OnlineUserTracker>();
 

@@ -19,88 +19,95 @@ export default function NavMenu() {
         </NavLink>
 
         <nav className="d-flex gap-3">
-          <NavLink 
-            to="/" 
+          <NavLink
+            to="/"
             className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
           >
             Pradžia
           </NavLink>
-          <NavLink 
-            to="/items" 
+          <NavLink
+            to="/items"
             className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
           >
             Daiktai
           </NavLink>
-          <NavLink 
-            to="/my-items" 
-            className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
-          >
-    Mano daiktai
-        </NavLink>
 
-            {
-                (user?.roles.includes("Moderator") ||
-                    user?.roles.includes("Admin")) && (
-                    <NavLink
+          {!loading && user && (
+            <>
+              <NavLink
+                to="/my-items"
+                className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
+              >
+                Mano daiktai
+              </NavLink>
+              <NavLink
+                to="/chats"
+                className={({ isActive }) =>
+                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                  }`
+                }
+              >
+                Pokalbiai
+              </NavLink>
+              <NavLink
+                to="/shipments"
+                className={({ isActive }) =>
+                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                  }`
+                }
+              >
+                Siuntos
+              </NavLink>
+            </>
+          )}
+
+          {(user?.roles.includes("Moderator") ||
+            user?.roles.includes("Admin")) && (
+              <NavLink
                 to="/moderation"
-                className = {({ isActive }) =>
-                `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
-                    }`
-            }
+                className={({ isActive }) =>
+                  `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
+                  }`
+                }
               >
                 Moderavimas
-                </NavLink>
+              </NavLink>
             )}
-            {
-                user?.roles.includes("Admin") && (
-                    <NavLink
-                to="/admin"
-                className = {({ isActive }) =>
+          {user?.roles.includes("Admin") && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
                 `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
-                    }`
-            }
-              >
-                Administravimas
-                </NavLink>
-            )}
-
-        {
-            !loading && user && (
-                <NavLink
-              to="/chats"
-            className = {({ isActive }) =>
-            `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"
                 }`
-        }
+              }
             >
-            Pokalbiai
+              Administravimas
             </NavLink>
           )}
 
-        {
-    !loading &&
-    (user ? (
-        <>
-        <OnlineUsers />
-        <span className= "text-white-50 align-self-center small" >
-        { user.email }
-        </span>
+          {!loading &&
+            (user ? (
+              <>
+                <OnlineUsers />
+                <span className="text-white-50 align-self-center small">
+                  {user.email}
+                </span>
 
-        < button
-          onClick = { handleLogout }
-    className = "nav-link px-3 py-1 rounded text-white-50 border-0 bg-transparent"
-        >
-                Atsijungti
-              </button>
-            </>
-          ) : (
-            <NavLink 
-              to="/login" 
-              className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
-            >
-              Prisijungti
-            </NavLink>
-          ))}
+                <button
+                  onClick={handleLogout}
+                  className="nav-link px-3 py-1 rounded text-white-50 border-0 bg-transparent"
+                >
+                  Atsijungti
+                </button>
+              </>
+            ) : (
+              <NavLink
+                to="/login"
+                className={({ isActive }) => `nav-link px-3 py-1 rounded ${isActive ? "active text-white" : "text-white-50"}`}
+              >
+                Prisijungti
+              </NavLink>
+            ))}
         </nav>
       </div>
 

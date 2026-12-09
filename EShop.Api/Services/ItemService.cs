@@ -1,4 +1,5 @@
 using EShop.Api.Data;
+using EShop.Api.Enum;
 using EShop.Api.Models;
 using EShop.Api.Generics;
 using EShop.Api.Models.Items;
@@ -48,12 +49,22 @@ public class ItemService : IItemService
 
     public async Task<List<Item>> GetAllAsync()
     {
-        return await _context.Items.ToListAsync();
+        return await _context.Items
+            .Where(item => !_context.Shipments.Any(s =>
+                s.ItemId == item.Id &&
+                (s.Status == ShipmentStatus.Shipped ||
+                 s.Status == ShipmentStatus.Delivered)))
+            .ToListAsync();
     }
 
     public async Task<List<Item>> GetFilteredAsync(ItemFilter filter)
     {
-        var query = _context.Items.AsQueryable();
+        var query = _context.Items
+            .Where(item => !_context.Shipments.Any(s =>
+                s.ItemId == item.Id &&
+                (s.Status == ShipmentStatus.Shipped ||
+                 s.Status == ShipmentStatus.Delivered)))
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
@@ -82,7 +93,11 @@ public class ItemService : IItemService
     public async Task<List<Item>> GetByOwnerAsync(string ownerId)
     {
         return await _context.Items
-            .Where(item => item.OwnerId == ownerId)
+            .Where(item => item.OwnerId == ownerId &&
+                !_context.Shipments.Any(s =>
+                    s.ItemId == item.Id &&
+                    (s.Status == ShipmentStatus.Shipped ||
+                     s.Status == ShipmentStatus.Delivered)))
             .ToListAsync();
     }
 
@@ -93,7 +108,7 @@ public class ItemService : IItemService
 
         return item;
     }
-    
+
     public async Task<List<Item>> AddRangeAsync(List<Item> items)
     {
         _context.Items.AddRange(items);
